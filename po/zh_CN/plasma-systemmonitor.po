@@ -990,3 +990,7 @@ msgstr "强制中止窗口…"
 msgctxt "@action:inmenu %1 is application name"
 msgid "Launch %1"
 msgstr "启动 %1"
+
+#: src/main.cpp
+msgid "Chengyu System Monitor"
+msgstr "澄屿系统监视器"

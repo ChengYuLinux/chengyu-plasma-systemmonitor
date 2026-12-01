@@ -58,7 +58,7 @@ int main(int argc, char **argv)
     KLocalizedString::setApplicationDomain(QByteArrayLiteral("plasma-systemmonitor"));
 
     KAboutData aboutData{/* componentName */ QStringLiteral("plasma-systemmonitor"),
-                         /* displayName */ i18n("System Monitor"),
+                         /* displayName */ i18n("Chengyu System Monitor"),
                          /* version */ PROJECT_VERSION,
                          /* shortDescription */ i18n("An application for monitoring system resources"),
                          /* licenseType */ KAboutLicense::GPL,

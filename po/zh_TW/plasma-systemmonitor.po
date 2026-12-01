@@ -999,3 +999,7 @@ msgstr "啟動 %1"
 #~ msgctxt "@action:button"
 #~ msgid "Cancel"
 #~ msgstr "取消"
+
+#: src/main.cpp
+msgid "Chengyu System Monitor"
+msgstr "澄嶼系統監控"
