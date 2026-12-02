@@ -23,6 +23,12 @@ import org.kde.ksysguard.page as Page
 Kirigami.ApplicationWindow {
     id: app
 
+    readonly property bool chengyuSidebar: chengyuSidebarAvailable && sidebarSurface?.status === Component.Ready
+        && sidebarRowBackground?.status === Component.Ready
+    readonly property Component sidebarSurface: chengyuSidebarAvailable ? Qt.createComponent("Chengyu", "SidebarSurface") : null
+    readonly property Component sidebarRowBackground: chengyuSidebarAvailable ? Qt.createComponent("Chengyu", "SidebarRowBackground") : null
+    readonly property bool sidebarGlass: color.a < 1
+
     minimumWidth: Kirigami.Units.gridUnit * 34
     minimumHeight: Kirigami.Units.gridUnit* 27
     width: Kirigami.Units.gridUnit * 55
@@ -43,6 +49,67 @@ Kirigami.ApplicationWindow {
 
     globalDrawer: Kirigami.GlobalDrawer {
         id: globalDrawer
+
+        property list<Action> pageActions
+        actions: app.chengyuSidebar ? [] : pageActions
+        showTopContentWhenCollapsed: app.chengyuSidebar
+
+        property Item sharedBackground: Loader {
+            sourceComponent: app.sidebarSurface
+            onLoaded: {
+                item.glass = Qt.binding(() => app.sidebarGlass);
+                item.surface = Qt.binding(() => app.color);
+            }
+        }
+
+        Binding on background {
+            when: app.chengyuSidebar
+            value: globalDrawer.sharedBackground
+        }
+
+        topContent: ColumnLayout {
+            spacing: 0
+            visible: app.chengyuSidebar
+
+            Repeater {
+                model: app.chengyuSidebar ? globalDrawer.pageActions : []
+
+                delegate: ItemDelegate {
+                    id: pageButton
+                    required property Kirigami.Action modelData
+
+                    Layout.fillWidth: true
+                    text: modelData.text
+                    icon.name: modelData.icon.name
+                    icon.source: modelData.icon.source
+                    display: globalDrawer.collapsed ? AbstractButton.IconOnly : AbstractButton.TextBesideIcon
+                    highlighted: modelData.checked
+                    enabled: modelData.enabled
+                    visible: modelData.visible
+                    onClicked: modelData.trigger()
+                    Keys.onEnterPressed: modelData.trigger()
+                    Keys.onReturnPressed: modelData.trigger()
+                    Keys.onDownPressed: nextItemInFocusChain().forceActiveFocus()
+                    Keys.onUpPressed: nextItemInFocusChain(false).forceActiveFocus()
+                    ToolTip.visible: globalDrawer.collapsed && hovered
+                    ToolTip.text: text
+
+                    background: Loader {
+                        sourceComponent: app.sidebarRowBackground
+                        onLoaded: {
+                            item.enabled = Qt.binding(() => pageButton.enabled);
+                            item.selected = Qt.binding(() => pageButton.highlighted || pageButton.down);
+                            item.hovered = Qt.binding(() => pageButton.hovered);
+                            item.focused = Qt.binding(() => pageButton.visualFocus);
+                            item.pressed = Qt.binding(() => pageButton.down);
+                            item.textColor = Qt.binding(() => pageButton.Kirigami.Theme.textColor);
+                            item.highlightColor = Qt.binding(() => pageButton.Kirigami.Theme.highlightColor);
+                            item.highlightedTextColor = Qt.binding(() => pageButton.Kirigami.Theme.highlightedTextColor);
+                        }
+                    }
+                }
+            }
+        }
 
         handleVisible: false
         modal: false
@@ -125,7 +192,7 @@ Kirigami.ApplicationWindow {
                             if (event === NewStuff.Engine.StatusChangedEvent) {
                                 const result = Page.PageManager.ghnsEntryStatusChanged(entry)
                                 if (result) {
-                                    const pageAction = Array.from(globalDrawer.actions).find(action => action.controller.fileName === result.fileName)
+                                    const pageAction = Array.from(globalDrawer.pageActions).find(action => action.controller.fileName === result.fileName)
                                     pageAction.trigger()
                                 }
                             }
@@ -205,16 +272,16 @@ Kirigami.ApplicationWindow {
             }
 
             onObjectAdded: (index, object) => {
-                var actions = Array.prototype.map.call(globalDrawer.actions, i => i)
+                var actions = Array.prototype.map.call(globalDrawer.pageActions, i => i)
                 actions.splice(index, 0, object)
-                globalDrawer.actions = actions
+                globalDrawer.pageActions = actions
             }
 
             onObjectRemoved: (index, object) => {
-                var actions = Array.prototype.map.call(globalDrawer.actions, i => i)
+                var actions = Array.prototype.map.call(globalDrawer.pageActions, i => i)
                 var actionIndex = actions.indexOf(object)
                 actions.splice(actionIndex, 1)
-                globalDrawer.actions = actions
+                globalDrawer.pageActions = actions
             }
 
             Component.onCompleted: {
@@ -273,7 +340,7 @@ Kirigami.ApplicationWindow {
                 column.insertChild(0, {name: "section-0", isSeparator: false})
                 newPage.savePage()
 
-                const pageAction = Array.from(globalDrawer.actions).find(action => action.controller.fileName === newPage.fileName)
+                const pageAction = Array.from(globalDrawer.pageActions).find(action => action.controller.fileName === newPage.fileName)
                 pageAction.trigger()
                 app.pageStack.currentItem.edit = true
             }
@@ -296,7 +363,7 @@ Kirigami.ApplicationWindow {
                         Page.Configuration.lastVisitedPage = "overview.page"
                     }
                     const startPage = Page.Configuration.startPage || Page.Configuration.lastVisitedPage
-                    Array.prototype.find.call(globalDrawer.actions, action => action.controller.fileName === startPage).trigger()
+                    Array.prototype.find.call(globalDrawer.pageActions, action => action.controller.fileName === startPage).trigger()
                 }
             }
         }
@@ -325,7 +392,7 @@ Kirigami.ApplicationWindow {
                 if (!newPage) {
                     return;
                 }
-                const pageAction = Array.from(globalDrawer.actions).find(action => action.controller.fileName === newPage.fileName)
+                const pageAction = Array.from(globalDrawer.pageActions).find(action => action.controller.fileName === newPage.fileName)
                 pageAction.trigger()
             }
         }

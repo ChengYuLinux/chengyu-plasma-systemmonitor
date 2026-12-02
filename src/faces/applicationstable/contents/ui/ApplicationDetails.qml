@@ -35,10 +35,27 @@ Page {
     Kirigami.Theme.colorSet: Kirigami.Theme.View
     clip: true
 
-    background: Rectangle {
-        Kirigami.Theme.inherit: false
-        Kirigami.Theme.colorSet: Kirigami.Theme.View
-        color: Kirigami.Theme.backgroundColor
+    background: Loader {
+        readonly property var monitorWindow: root.Window.window
+        readonly property bool shared: monitorWindow?.chengyuSidebar ?? false
+        sourceComponent: shared ? monitorWindow.sidebarSurface : defaultBackground
+
+        onLoaded: {
+            if (shared) {
+                item.glass = Qt.binding(() => monitorWindow.sidebarGlass);
+                item.surface = Qt.binding(() => monitorWindow.color);
+            }
+        }
+    }
+
+    Component {
+        id: defaultBackground
+
+        Rectangle {
+            Kirigami.Theme.inherit: false
+            Kirigami.Theme.colorSet: Kirigami.Theme.View
+            color: Kirigami.Theme.backgroundColor
+        }
     }
 
     header: ToolBar {

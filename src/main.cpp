@@ -8,6 +8,7 @@
 #include <QCommandLineParser>
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
+#include <QFileInfo>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickWindow>
@@ -106,6 +107,13 @@ int main(int argc, char **argv)
 
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextObject(new KLocalizedQmlContext(&engine));
+    const QString qmlPath = qEnvironmentVariable("CHENGYU_PREFIX") + QStringLiteral("/lib/qml");
+    const bool sidebarAvailable = chengyu && QFileInfo::exists(qmlPath + QStringLiteral("/Chengyu/SidebarSurface.qml"))
+        && QFileInfo::exists(qmlPath + QStringLiteral("/Chengyu/SidebarRowBackground.qml"));
+    if (sidebarAvailable) {
+        engine.addImportPath(qmlPath);
+    }
+    engine.rootContext()->setContextProperty(QStringLiteral("chengyuSidebarAvailable"), sidebarAvailable);
     engine.loadFromModule("org.kde.systemmonitor", "Main");
 
     QObject::connect(&service, &KDBusService::activateRequested, &engine, []() {
