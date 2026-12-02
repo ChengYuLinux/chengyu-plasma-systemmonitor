@@ -146,7 +146,7 @@ Faces.SensorFace {
             visible: root.controller.showTitle || root.config.showToolBar
 
             Kirigami.Theme.inherit: false
-            Kirigami.Theme.colorSet: Kirigami.Theme.Button
+            Kirigami.Theme.colorSet: Window.window?.color.a < 1 ? Kirigami.Theme.Window : Kirigami.Theme.Button
 
             RowLayout {
                 anchors.fill: parent

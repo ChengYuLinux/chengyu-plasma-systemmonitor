@@ -5,6 +5,7 @@
  */
 
 import QtQuick
+import QtQuick.Window
 import QtQuick.Controls
 import QtQuick.Layouts
 
@@ -43,7 +44,7 @@ Page {
     header: ToolBar {
         implicitHeight: root.headerHeight
         Kirigami.Theme.inherit: false
-        Kirigami.Theme.colorSet: Kirigami.Theme.Button
+        Kirigami.Theme.colorSet: Window.window?.color.a < 1 ? Kirigami.Theme.Window : Kirigami.Theme.Button
 
         Label {
             anchors.left: parent.left

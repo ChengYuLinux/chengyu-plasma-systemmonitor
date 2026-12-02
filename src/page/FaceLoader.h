@@ -18,6 +18,8 @@ class FaceLoader : public QObject
     Q_OBJECT
     Q_PROPERTY(PageDataObject *dataObject READ dataObject WRITE setDataObject NOTIFY dataObjectChanged)
     Q_PROPERTY(KSysGuard::SensorFaceController *controller READ controller NOTIFY controllerChanged)
+    Q_PROPERTY(QStringList requiredMissingSensors READ requiredMissingSensors NOTIFY sensorAvailabilityChanged)
+    Q_PROPERTY(bool optionalSensorsUnavailable READ optionalSensorsUnavailable NOTIFY sensorAvailabilityChanged)
     QML_ELEMENT
 
 public:
@@ -31,6 +33,10 @@ public:
     KSysGuard::SensorFaceController *controller() const;
     Q_SIGNAL void controllerChanged();
 
+    QStringList requiredMissingSensors() const;
+    bool optionalSensorsUnavailable() const;
+    Q_SIGNAL void sensorAvailabilityChanged();
+
     void save(const KConfigBase &config);
     void reset();
 
@@ -40,6 +46,7 @@ private:
     QPointer<PageDataObject> m_dataObject = nullptr;
     QPointer<KSysGuard::SensorFaceController> m_faceController = nullptr;
     QPointer<KSysGuard::SensorFaceController> m_oldController = nullptr;
+    QStringList m_optionalSensors;
 
     static QHash<QString, QPointer<KSysGuard::SensorFaceController>> s_faceCache;
 };

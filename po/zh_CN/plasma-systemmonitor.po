@@ -994,3 +994,7 @@ msgstr "启动 %1"
 #: src/main.cpp
 msgid "Chengyu System Monitor"
 msgstr "澄屿系统监视器"
+
+msgctxt "@info:status"
+msgid "This device does not provide this data."
+msgstr "此设备未提供这项数据。"

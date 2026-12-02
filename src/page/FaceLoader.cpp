@@ -8,6 +8,9 @@
 
 #include "PageController.h"
 
+#include <QJsonArray>
+#include <QJsonDocument>
+
 using namespace Qt::StringLiterals;
 using namespace KSysGuard;
 
@@ -42,6 +45,7 @@ void FaceLoader::setDataObject(PageDataObject *newDataObject)
 
     if (m_faceController) {
         m_faceController->disconnect(m_dataObject);
+        m_faceController->disconnect(this);
     }
 
     if (m_dataObject) {
@@ -49,6 +53,7 @@ void FaceLoader::setDataObject(PageDataObject *newDataObject)
     }
 
     m_dataObject = newDataObject;
+    m_optionalSensors.clear();
 
     if (m_dataObject) {
         m_dataObject->setFaceLoader(this);
@@ -58,6 +63,12 @@ void FaceLoader::setDataObject(PageDataObject *newDataObject)
             faceConfig = QStringLiteral("Face-%1").arg(reinterpret_cast<quintptr>(this));
             m_dataObject->insert(QStringLiteral("face"), faceConfig);
             Q_EMIT m_dataObject->valueChanged(QStringLiteral("face"), faceConfig);
+        }
+
+        auto configGroup = m_dataObject->controller()->config()->group(faceConfig);
+        const auto optionalIds = QJsonDocument::fromJson(configGroup.group("Sensors").readEntry("optionalSensorIds", QByteArray{})).array();
+        for (const auto &id : optionalIds) {
+            m_optionalSensors.append(id.toString());
         }
 
         auto cacheName = m_dataObject->fileName() + u"_"_s + faceConfig;
@@ -70,7 +81,6 @@ void FaceLoader::setDataObject(PageDataObject *newDataObject)
         }
 
         if (!m_faceController) {
-            auto configGroup = m_dataObject->controller()->config()->group(faceConfig);
             m_faceController = new SensorFaceController(configGroup, qmlEngine(this), qmlEngine(this));
             m_faceController->setShouldSync(false);
             s_faceCache.insert(cacheName, m_faceController);
@@ -85,6 +95,8 @@ void FaceLoader::setDataObject(PageDataObject *newDataObject)
         connect(m_faceController, &SensorFaceController::sensorColorsChanged, m_dataObject, &PageDataObject::markDirty);
         connect(m_faceController, &SensorFaceController::sensorLabelsChanged, m_dataObject, &PageDataObject::markDirty);
         connect(m_faceController, &SensorFaceController::updateRateLimitChanged, m_dataObject, &PageDataObject::markDirty);
+        connect(m_faceController, &SensorFaceController::missingSensorsChanged, this, &FaceLoader::sensorAvailabilityChanged);
+        connect(m_faceController, &SensorFaceController::sensorsChanged, this, &FaceLoader::sensorAvailabilityChanged);
 
         Q_EMIT controllerChanged();
     }
@@ -95,11 +107,36 @@ void FaceLoader::setDataObject(PageDataObject *newDataObject)
     }
 
     Q_EMIT dataObjectChanged();
+    Q_EMIT sensorAvailabilityChanged();
 }
 
 SensorFaceController *FaceLoader::controller() const
 {
     return m_faceController;
+}
+
+QStringList FaceLoader::requiredMissingSensors() const
+{
+    QStringList missing;
+    if (m_faceController) {
+        for (const auto &id : m_faceController->missingSensors()) {
+            const auto sensor = id.toString();
+            if (!m_optionalSensors.contains(sensor) && !missing.contains(sensor)) {
+                missing.append(sensor);
+            }
+        }
+    }
+    return missing;
+}
+
+bool FaceLoader::optionalSensorsUnavailable() const
+{
+    if (!m_faceController || m_optionalSensors.isEmpty() || !m_faceController->highPrioritySensorIds().isEmpty()
+        || !m_faceController->lowPrioritySensorIds().isEmpty() || !m_faceController->totalSensors().isEmpty()) {
+        return false;
+    }
+    const auto missing = m_faceController->missingSensors();
+    return !missing.isEmpty() && requiredMissingSensors().isEmpty();
 }
 
 void FaceLoader::save(const KConfigBase &config)

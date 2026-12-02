@@ -60,6 +60,7 @@ Title[zh_TW]=網路
 
 [Face-101427258480848][Sensors]
 highPrioritySensorIds=["network/(?!all).*/download","network/(?!all).*/upload","network/(?!all).*/ipv4address","network/(?!all).*/ipv6address"]
+optionalSensorIds=["network/(?!all).*/download","network/(?!all).*/upload","network/(?!all).*/ipv4address","network/(?!all).*/ipv6address","network/(?!all).*/network"]
 totalSensors=["network/(?!all).*/network"]
 
 [Face-101427258480848][org.kde.ksysguard.textonly][General]
@@ -175,6 +176,7 @@ Title[zh_TW]=GPU
 
 [Face-106123406501568][Sensors]
 highPrioritySensorIds=["gpu/all/usage"]
+optionalSensorIds=["gpu/all/usage"]
 totalSensors=["gpu/all/usage"]
 
 [Face-106123406501568][org.kde.ksysguard.piechart][General]

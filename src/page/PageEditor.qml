@@ -5,6 +5,7 @@
  */
 
 import QtQuick
+import QtQuick.Window
 import QtQuick.Controls
 import QtQuick.Layouts
 
@@ -106,14 +107,8 @@ Column {
     }
 
     function updateMissingSensors(id, title, sensors) {
-        for (let sensor of sensors) {
-            missingSensors.push({
-                "face": id,
-                "title": title,
-                "sensor": sensor
-            })
-        }
-        missingSensorsChanged()
+        missingSensors = missingSensors.filter(entry => entry.face !== id)
+            .concat(sensors.map(sensor => ({ face: id, title, sensor })))
     }
 
     function replaceSensors(replacement) {
@@ -138,6 +133,8 @@ Column {
 
         visible: root.missingSensors.length > 0
         type: Kirigami.MessageType.Error
+        Kirigami.Theme.inherit: !(Window.window?.color.a < 1)
+        Kirigami.Theme.colorSet: Window.window?.color.a < 1 ? Kirigami.Theme.Button : Kirigami.Theme.Window
         text: i18n("This page is missing some sensors and will not display correctly.");
 
         actions: Kirigami.Action {

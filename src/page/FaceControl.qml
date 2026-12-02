@@ -84,8 +84,13 @@ Container {
             control.updateContentItem()
         }
 
-        function onMissingSensorsChanged() {
-            control.missingSensorsChanged(dataObject.face, controller.title, loader.controller.missingSensors)
+    }
+
+    Connections {
+        target: loader
+
+        function onSensorAvailabilityChanged() {
+            control.missingSensorsChanged(dataObject.face, loader.controller.title, loader.requiredMissingSensors)
         }
     }
 
@@ -93,8 +98,6 @@ Container {
         loader.controller.fullRepresentation.formFactor = Faces.SensorFace.Constrained;
         control.contentItem = loader.controller.fullRepresentation;
 
-        if (loader.controller.missingSensors.length > 0) {
-            control.missingSensorsChanged(dataObject.face, loader.controller.title, loader.controller.missingSensors)
-        }
+        control.missingSensorsChanged(dataObject.face, loader.controller.title, loader.requiredMissingSensors)
     }
 }

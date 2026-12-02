@@ -10,6 +10,7 @@
 #include <QDBusConnectionInterface>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
+#include <QQuickWindow>
 #include <QSessionManager>
 #include <QSurfaceFormat>
 #include <QWindow>
@@ -52,7 +53,15 @@ int main(int argc, char **argv)
     format.setOption(QSurfaceFormat::ResetNotification);
     QSurfaceFormat::setDefaultFormat(format);
 
+    const bool chengyu = qEnvironmentVariableIntValue("CHENGYU_SESSION") == 1;
+    if (chengyu) {
+        QQuickWindow::setDefaultAlphaBuffer(true);
+    }
     QApplication app(argc, argv);
+    if (chengyu) {
+        app.setProperty("_chengyuGlassQuickWindows", true);
+        app.setStyle(QStringLiteral("ChengyuSuite"));
+    }
     app.setWindowIcon(QIcon::fromTheme(QStringLiteral("utilities-system-monitor")));
 
     KLocalizedString::setApplicationDomain(QByteArrayLiteral("plasma-systemmonitor"));

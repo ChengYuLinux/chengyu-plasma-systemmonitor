@@ -11,6 +11,9 @@
 
 #include "systemmonitor.h"
 
+#include <QStandardPaths>
+#include <algorithm>
+
 using namespace Qt::StringLiterals;
 
 namespace fs = std::filesystem;
@@ -128,6 +131,32 @@ bool PageController::load()
     for (auto groupName : groups) {
         auto group = m_config->group(groupName);
         copyGroupContents(config->group(groupName), group, EmptyEntries::Exclude);
+    }
+
+    // The application can save a local copy of a factory page. Adopt new optional
+    // sensor metadata for unchanged charts while retaining the saved page data.
+    if (m_path.parent_path() == PageManager::writeablePagePath()) {
+        const auto candidates = QStandardPaths::locateAll(QStandardPaths::AppDataLocation, fileName());
+        const auto factoryPath = std::ranges::find_if(candidates, [this](const QString &path) {
+            return fs::path(path.toStdString()) != m_path;
+        });
+        if (factoryPath != candidates.end()) {
+            const KConfig factory(*factoryPath, KConfig::SimpleConfig);
+            for (const auto &name : groups) {
+                auto saved = m_config->group(name).group("Sensors");
+                const auto defaults = factory.group(name).group("Sensors");
+                if (!defaults.hasKey("optionalSensorIds") || saved.hasKey("optionalSensorIds")) {
+                    continue;
+                }
+                constexpr const char *sensorKeys[] = {"highPrioritySensorIds", "lowPrioritySensorIds", "totalSensors"};
+                const bool sameSensors = std::ranges::all_of(sensorKeys, [&](const char *key) {
+                    return saved.readEntry(key, QString{}) == defaults.readEntry(key, QString{});
+                });
+                if (sameSensors) {
+                    saved.writeEntry("optionalSensorIds", defaults.readEntry("optionalSensorIds", QString{}));
+                }
+            }
+        }
     }
 
     m_version = m_config->group(u"page"_s).readEntry("version", 0);

@@ -5,6 +5,7 @@
  */
 
 import QtQuick
+import QtQuick.Window
 import QtQuick.Controls
 import QtQuick.Layouts
 
@@ -26,6 +27,11 @@ ColumnLayout {
 
     // For API similarity to PageEditor
     signal rowAdded()
+
+    function updateMissingSensors(face, title, sensors) {
+        missingSensors = missingSensors.filter(entry => entry.face !== face)
+            .concat(sensors.map(sensor => ({ face, title, sensor })))
+    }
 
     function replaceSensors(replacement) {
         if (!replacement) {
@@ -104,6 +110,8 @@ ColumnLayout {
 
         visible: root.missingSensors.length > 0
         type: Kirigami.MessageType.Error
+        Kirigami.Theme.inherit: !(Window.window?.color.a < 1)
+        Kirigami.Theme.colorSet: Window.window?.color.a < 1 ? Kirigami.Theme.Button : Kirigami.Theme.Window
         text: i18n("This page is missing some sensors and will not display correctly.");
         position: root.pageData.margin == 0 ? Kirigami.InlineMessage.Header : Kirigami.InlineMessage.Inline
 
@@ -290,6 +298,8 @@ ColumnLayout {
         id: faceComponent
 
         Control {
+            id: faceControl
+
             leftPadding: 0
             rightPadding: 0
             topPadding: 0
@@ -308,29 +318,48 @@ ColumnLayout {
                 }
             }
 
-            Connections {
-                target: loader.controller
+            contentItem: loader.optionalSensorsUnavailable ? unavailable : loader.controller.fullRepresentation
 
-                function onMissingSensorsChanged() {
-                    for (let i of loader.controller.missingSensors) {
-                        root.missingSensors.push({
-                            "face": model.data.face,
-                            "title": loader.controller.title,
-                            "sensor": i
-                        })
+            Item {
+                id: unavailable
+
+                Layout.minimumHeight: statusLayout.implicitHeight
+                visible: faceControl.contentItem === unavailable
+
+                ColumnLayout {
+                    id: statusLayout
+                    anchors.fill: parent
+
+                    Kirigami.Heading {
+                        Layout.alignment: Qt.AlignHCenter
+                        level: 5
+                        visible: loader.controller.showTitle
+                        text: loader.controller.title
                     }
-                    root.missingSensorsChanged()
-                }
 
-                Component.onCompleted: {
-                    root.faceMapping[model.data.face] = loader
+                    Label {
+                        Layout.alignment: Qt.AlignCenter
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                        wrapMode: Text.WordWrap
+                        text: i18nc("@info:status", "This device does not provide this data.")
+                    }
+                }
+            }
+
+            Connections {
+                target: loader
+
+                function onSensorAvailabilityChanged() {
+                    root.updateMissingSensors(model.data.face, loader.controller.title, loader.requiredMissingSensors)
                 }
             }
 
             Component.onCompleted: {
                 loader.controller.fullRepresentation.formFactor = Faces.SensorFace.Constrained;
-                contentItem = loader.controller.fullRepresentation
-
+                root.updateMissingSensors(model.data.face, loader.controller.title, loader.requiredMissingSensors)
                 if (root.pageData.actionsFace == model.data.face) {
                     root.actionsFace = loader.controller.fullRepresentation
                 }

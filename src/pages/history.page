@@ -33,6 +33,7 @@ title=Network Usage Rate
 
 [Face-99314589583088][Sensors]
 highPrioritySensorIds=["network/all/download","network/all/upload"]
+optionalSensorIds=["network/all/download","network/all/upload"]
 
 [Face-99471642032672][Appearance]
 chartFace=org.kde.ksysguard.linechart
@@ -41,6 +42,7 @@ title=GPU Usage
 
 [Face-99471642032672][Sensors]
 highPrioritySensorIds=["gpu/gpu\\\\d+/usage"]
+optionalSensorIds=["gpu/gpu\\\\d+/usage"]
 
 [page]
 actionsFace=
