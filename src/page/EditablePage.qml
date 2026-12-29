@@ -15,6 +15,16 @@ import org.kde.ksysguard.page
 Kirigami.ScrollablePage {
     id: page
 
+    // The window already supplies the shared glass. Kirigami's page fill
+    // otherwise adds a second tint below the title bar.
+    Binding {
+        target: page.background
+        property: "visible"
+        when: !!page.background && (page.Window.window?.sidebarGlass ?? false)
+        value: false
+        restoreMode: Binding.RestoreBindingOrValue
+    }
+
     property PageController controller
     readonly property PageDataObject pageData: controller.data
     property bool edit: false
@@ -227,7 +237,8 @@ Kirigami.ScrollablePage {
         anchors.topMargin: -parent.anchors.topMargin
         anchors.leftMargin: -parent.anchors.leftMargin
         anchors.rightMargin: -parent.anchors.rightMargin
-        color: Kirigami.Theme.backgroundColor
+        color: page.Window.window?.sidebarGlass
+            ? Qt.alpha(page.Window.window.glassBase, 0.82) : Kirigami.Theme.backgroundColor
 
         opacity: 1
         visible: opacity > 0

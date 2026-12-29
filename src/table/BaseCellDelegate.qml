@@ -16,6 +16,15 @@ TreeViewDelegate
 {
     id: root
 
+    readonly property var host: Window.window
+    readonly property bool glass: host?.sidebarGlass ?? false
+    Binding {
+        target: root.Kirigami.Theme
+        property: "textColor"
+        when: root.glass
+        value: root.selected ? (root.host?.glassProfile?.selectedColor ?? root.host?.glassInk) : root.host?.glassInk ?? "transparent"
+        restoreMode: Binding.RestoreBindingOrValue
+    }
     readonly property bool rowHovered: treeView.hoveredRow == row
     Kirigami.Theme.inherit: false
     Kirigami.Theme.colorSet: selected ? Kirigami.Theme.Selection : Kirigami.Theme.View
@@ -34,7 +43,9 @@ TreeViewDelegate
     topInset: 0
 
     background: Rectangle {
-        color: (root.row % 2 == 0 || root.selected) ? Kirigami.Theme.backgroundColor : Kirigami.Theme.alternateBackgroundColor
+        color: root.glass ? (root.selected ? Qt.alpha(Kirigami.Theme.highlightColor, 0.36)
+                                          : Qt.alpha(root.host.glassInk, root.row % 2 ? 0.05 : 0))
+            : (root.row % 2 == 0 || root.selected) ? Kirigami.Theme.backgroundColor : Kirigami.Theme.alternateBackgroundColor
 
         Rectangle {
             anchors.fill: parent

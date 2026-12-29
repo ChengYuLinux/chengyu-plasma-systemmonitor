@@ -265,7 +265,30 @@ ColumnLayout {
                         condition: model.data.showBackground
 
                         sourceTrue: Kirigami.AbstractCard {
+                            id: card
                             anchors.fill: parent
+                            readonly property var host: Window.window
+                            readonly property bool glass: host?.sidebarGlass ?? false
+                            Binding {
+                                target: card.Kirigami.Theme
+                                property: "textColor"
+                                when: card.glass
+                                value: card.host?.glassInk ?? "transparent"
+                                restoreMode: Binding.RestoreBindingOrValue
+                            }
+                            Binding {
+                                target: card
+                                property: "background"
+                                when: card.glass
+                                value: Rectangle {
+                                    readonly property var profile: card.host?.glassProfile ?? ({})
+                                    color: Qt.alpha(card.host?.glassBase ?? "#172330", profile.material === 3 ? 1 : 0.055 + 0.12 * (profile.backing ?? 48) / 100)
+                                    radius: Math.min(profile.radius ?? 16, width / 2, height / 2)
+                                    border.width: profile.border ?? 1
+                                    border.color: Qt.alpha(card.host?.glassInk ?? "white", 0.14)
+                                }
+                                restoreMode: Binding.RestoreBindingOrValue
+                            }
 
                             Layout.minimumHeight: contents.Layout.minimumHeight
 

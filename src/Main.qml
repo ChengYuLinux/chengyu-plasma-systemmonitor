@@ -27,7 +27,17 @@ Kirigami.ApplicationWindow {
         && sidebarRowBackground?.status === Component.Ready
     readonly property Component sidebarSurface: chengyuSidebarAvailable ? Qt.createComponent("Chengyu", "SidebarSurface") : null
     readonly property Component sidebarRowBackground: chengyuSidebarAvailable ? Qt.createComponent("Chengyu", "SidebarRowBackground") : null
-    readonly property bool sidebarGlass: color.a < 1
+    readonly property bool sidebarGlass: chengyuSidebarAvailable && color.a < 1
+    readonly property var glassProfile: typeof chengyuSuiteProfile !== "undefined" ? chengyuSuiteProfile : ({})
+    readonly property color glassInk: glassProfile.textColor ?? palette.windowText
+    readonly property color glassBase: glassProfile.baseColor ?? (glassInk.hslLightness > 0.55 ? "#16232e" : "#f4f7fa")
+    Binding {
+        target: app.Kirigami.Theme
+        property: "textColor"
+        when: app.sidebarGlass
+        value: app.glassInk
+        restoreMode: Binding.RestoreBindingOrValue
+    }
 
     minimumWidth: Kirigami.Units.gridUnit * 34
     minimumHeight: Kirigami.Units.gridUnit* 27
@@ -79,6 +89,13 @@ Kirigami.ApplicationWindow {
                     required property Kirigami.Action modelData
 
                     Layout.fillWidth: true
+                    Binding {
+                        target: pageButton.Kirigami.Theme
+                        property: "textColor"
+                        when: app.sidebarGlass
+                        value: pageButton.highlighted ? (app.glassProfile.selectedColor ?? app.glassInk) : app.glassInk
+                        restoreMode: Binding.RestoreBindingOrValue
+                    }
                     text: modelData.text
                     icon.name: modelData.icon.name
                     icon.source: modelData.icon.source
